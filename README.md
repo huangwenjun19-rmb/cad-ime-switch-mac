@@ -1,8 +1,19 @@
-# CAD IME Switch for Mac
+# Mac 版 AutoCAD 2027 输入法助手
 
-在 Mac 版 AutoCAD 2027 里，打命令时用 ABC，放好多行文字框后用简体拼音。退出文字编辑，回到命令栏时再切回 ABC。两种输入法都能换成系统里已启用的其他输入源。
+写完中文标注，敲 `line` 却弹出拼音候选？这款菜单栏助手在命令栏用英文，进入多行文字框后切中文，保存退出后再切回英文。
 
-这是一个独立的 macOS 菜单栏助手。无需往 AutoCAD 安装插件，也无需修改图纸或启动配置。
+**仅适用于 Apple 芯片（M 系列）的 Mac，需要本机安装原生 AutoCAD 2027。** 应用只有本地签名，未经 Apple 公证，首次打开可能被 macOS 拦下。
+
+## [下载 Mac 版（CAD-IME-Mac.zip）](https://github.com/huangwenjun19-rmb/cad-ime-switch-mac/releases/download/v0.2.0/CAD-IME-Mac.zip)
+
+[第一次安装？点这里看中文教程和安全说明](https://github.com/huangwenjun19-rmb/cad-ime-switch-mac/releases/latest)
+
+用 Mac 点上面的下载链接，不用注册 GitHub、安装 Xcode 或打开终端。手机上看到就把页面网址发到电脑。绿色 Code 菜单里的 Download ZIP 和 Source code 是源码。
+
+1. 打开「下载」，解压 **CAD-IME-Mac.zip**。把 **CAD IME Switch** 拖到「应用程序」再打开。包里有「先看这里.txt」和「首次打开.png」。若系统拦截，先核对来源并阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。不确定来源、提示有害或已损坏时不要继续。
+2. 选「自动中英文」，把「命令栏」设为 **ABC**，「多行文字」设为 **简体拼音**。缺少选项时先在系统设置的「键盘」里添加输入法，再点「重新检测」。
+3. 自动模式用辅助功能判断当前编辑状态。看清权限范围后，再决定是否点「申请访问 AutoCAD」或「打开系统设置」。在「隐私与安全性 → 辅助功能」中核对 **CAD IME Switch**，能限定范围时只选 AutoCAD 2027。也可选不需要授权的「轻量模式」。
+4. 打开空白图，输入 `MTEXT` 回车，点两个角。等出现「拼」后写「中心线」。保存退出，看到 ABC 后敲 `line` 回车，出现「指定第一个点」就成功了。按 Esc 结束测试。
 
 ## 先选一种模式
 
@@ -13,7 +24,9 @@
 
 想先试一试，可以用轻量模式。它只看哪个应用在前台，不读取 AutoCAD 的窗口控件。
 
-## 安装
+## 想自己编译时再看这里
+
+已下载成品的朋友可以直接跳过本节。
 
 准备一台 Apple Silicon Mac 和本机安装的 **AutoCAD 2027 for Mac**。在系统设置的键盘输入源中启用 ABC 和简体拼音。构建需要 Xcode 或包含 Swift 和 macOS SDK 的命令行工具，不用额外下载第三方库。脚本把助手的最低系统版本设为 macOS 13，AutoCAD 自身还要满足它的运行要求。
 
@@ -66,6 +79,6 @@
 | `PolicyTests.swift` | 独立的离线逻辑测试 |
 | `build.sh`、`Info.plist` | 本地编译、测试、签名及应用配置 |
 
-此源码版基于 0.2.0 的独立 Swift 实现。原型曾在 Mac 原生 AutoCAD 2027 的空白图上验证过命令栏、MTEXT 和退出后的切换。当前整理版已通过 Apple Silicon 编译、临时签名校验和 56 项离线测试，尚未重新验证真实窗口操作。
+此源码版基于 0.2.0 的独立 Swift 实现。原型曾在 Mac 原生 AutoCAD 2027 的空白图上验证过命令栏、MTEXT 和退出后的切换。当前整理版已通过 Apple Silicon 编译、临时签名校验和 56 项离线测试，并在本机验证过首次启动时的设置窗口。尚未用分发版复测完整自动切换流程。
 
-使用思路参考了 Windows 项目 [CADAutoIME](https://github.com/Andyang127/CADAutoIME)。它通过 AutoCAD 插件处理不同的绘图、文字命令。这里的 Mac 版使用独立菜单栏助手，优先覆盖命令栏和 MTEXT 之间的切换。这里的实现基于 macOS 系统框架，与 Autodesk 和原 Windows 项目均无隶属关系。仓库不附带 AutoCAD 程序、图纸、第三方源码或预编译应用。目前未指定开源许可证。
+使用思路参考了 Windows 项目 [CADAutoIME](https://github.com/Andyang127/CADAutoIME)。它通过 AutoCAD 插件处理不同的绘图、文字命令。这里的 Mac 版使用独立菜单栏助手，优先覆盖命令栏和 MTEXT 之间的切换。这里的实现基于 macOS 系统框架，与 Autodesk 和原 Windows 项目均无隶属关系。成品应用在 Releases 单独提供，不包含 AutoCAD 程序、图纸或第三方源码。目前未指定开源许可证。
