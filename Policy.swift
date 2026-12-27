@@ -14,12 +14,16 @@ struct Snapshot {
     var modal = false
     var windowKey: Int?
     var complete = false
+    var normalizedCommand: String {
+        let trimmed = (command ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        return String(trimmed.drop(while: { "._'".contains($0) }))
+            .trimmingCharacters(in: CharacterSet(charactersIn: "：: \t\n\r"))
+    }
+    var isIdleCommand: Bool { ["COMMAND", "命令"].contains(normalizedCommand) }
 }
 func classify(_ s: Snapshot) -> Mode {
-    guard s.complete, !s.modal, let raw = s.command, let tabs = s.tabsEnabled else { return .hold }
-    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-    let cmd = String(trimmed.drop(while: { "._'".contains($0) }))
-        .trimmingCharacters(in: CharacterSet(charactersIn: "：: \t\n\r"))
+    guard s.complete, !s.modal, s.command != nil, let tabs = s.tabsEnabled else { return .hold }
+    let cmd = s.normalizedCommand
     if let role = s.focusedRole, ["AXTextField","AXTextArea","AXComboBox","AXSearchField","AXSecureTextField"].contains(role), s.focusedID != "cmdInput" { return .hold }
     if ["MTEXT","MTEDIT","DDEDIT","TEXTEDIT","多行文字","编辑多行文字","编辑文字","文字编辑"].contains(cmd), !tabs, s.input == "" { return .text }
     if tabs && (cmd == "COMMAND" || cmd == "命令" || s.focusedID == "cmdInput") { return .command }
@@ -47,7 +51,7 @@ struct SwitchPolicy {
         self = SwitchPolicy()
         revision = next
     }
-    mutating func observe(_ mode: Mode, window key: Int?, current: String, target: String, at t: Double) -> Action {
+    mutating func observe(_ mode: Mode, window key: Int?, current: String, target: String, at t: Double, enforceTarget: Bool = false) -> Action {
         if let key {
             if let seen = window, seen != key { reset() }
             window = key
@@ -69,9 +73,15 @@ struct SwitchPolicy {
             issuedAt = -Double.infinity
             before = current
         }
+        if current == target { settled = true; manual = false; return .satisfied }
+        // Returning to an idle command line must not inherit a Chinese override
+        // from an unobserved/brief text edit. Retry only after a confirmed mode.
+        if enforceTarget && mode == .command && (settled || manual) {
+            settled = false; manual = false; attempts = 0
+            issuedAt = -Double.infinity; before = current
+        }
         if manual { return .manual }
-        if current == target { settled = true; return .satisfied }
-        if settled || (attempts > 0 && current != before) { manual = true; return .manual }
+        if !enforceTarget && (settled || (attempts > 0 && current != before)) { manual = true; return .manual }
         if t - issuedAt < 0.32 { return .wait }
         guard attempts < 3 else { return .failed }
         attempts += 1

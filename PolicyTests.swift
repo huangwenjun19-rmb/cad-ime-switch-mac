@@ -1,10 +1,10 @@
 import Foundation
-
+#if CAD_IME_TEST_ONLY
 @main
 struct PolicyChecks {
     static func main() { selfTest() }
 }
-
+#endif
 func selfTest() {
     var tests = 0
     func check(_ ok: Bool, _ what: String) {
@@ -80,5 +80,14 @@ func selfTest() {
     check(r(configured:false) == .settings, "unavailable input")
     check(nextDelay(misses:6,dialog:false) > nextDelay(misses:2,dialog:false), "back off on busy UI")
     check(nextDelay(misses:10,dialog:true) == 0.45, "dialog waiting")
+    var strict = SwitchPolicy()
+    func idle(_ current:String, _ time:Double) -> Action {
+        strict.observe(.command,window:1,current:current,target:"EN",at:time,enforceTarget:true)
+    }
+    check(idle("EN",0) == .wait && idle("EN",0.2) == .satisfied, "idle English initially confirmed")
+    check(idle("CN",0.4) == .select, "idle English recovers after missed editor transition")
+    check(idle("CN",0.6) == .wait && idle("CN",0.8) == .select && idle("CN",1.2) == .select && idle("CN",1.6) == .failed, "idle enforcement retains bounded retries")
+    check(idle("EN",1.8) == .satisfied && idle("CN",2) == .select, "idle enforcement rearms only after confirmed success")
+    check(Snapshot(command:" Command: ").isIdleCommand && !Snapshot(command:"MTEDIT").isIdleCommand, "strict behavior restricted to idle command status")
     print("PASS \(tests)")
 }

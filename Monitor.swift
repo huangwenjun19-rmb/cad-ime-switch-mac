@@ -118,6 +118,7 @@ final class Monitor: NSObject, ObservableObject {
            let id = own.restoreIfOwned(current:currentSource().id,restore:restore),
            let source = sources().first(where: { $0.id == id }) {
             _ = TISSelectInputSource(source.object)
+            record("离开 CAD，恢复到 " + source.name)
         }
         session.enter(nil)
         ownership = nil
@@ -204,7 +205,8 @@ final class Monitor: NSObject, ObservableObject {
         let mode = classify(s)
         let current = currentSource()
         let target = mode == .text ? chinese : english
-        let step = policy.observe(mode,window:s.modal ? nil : s.windowKey,current:current.id,target:target,at:uptime())
+        let step = policy.observe(mode,window:s.modal ? nil : s.windowKey,current:current.id,target:target,at:uptime(),
+                                  enforceTarget:!simple && s.isIdleCommand && mode == .command)
         if !s.complete {
             misses = min(12,misses + 1)
             nextRead = uptime() + nextDelay(misses:misses,dialog:s.modal)
@@ -217,7 +219,8 @@ final class Monitor: NSObject, ObservableObject {
         case .idle: update("保持当前输入法","在其他输入框或未识别的界面不切换。")
         case .wait: break
         case .manual: update("保留手动选择","切换到下一种编辑状态后再接管。")
-        case .satisfied: update((simple ? "轻量模式" : mode.rawValue) + " · " + current.name,"已确认输入法。你可以随时手动切换。")
+        case .satisfied: update((simple ? "轻量模式" : mode.rawValue) + " · " + current.name,
+                               !simple && s.isIdleCommand ? "已回到命令栏，保持英文；文字编辑时切中文。" : "已确认输入法。你可以随时手动切换。")
         case .select:
             guard let source = sources().first(where: { $0.id == target }) else { recheck(); return }
             guard let f = front, f.processIdentifier == sessionPID, simple || canReadCAD(), enabled else { return }
